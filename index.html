@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客服工单处理小调查</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#eff5f2;color:#153d36;font:16px/1.65 system-ui,"Microsoft Yahei",sans-serif}main{width:min(94%,630px);margin:7vh auto}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:0 6px 18px;font-weight:700}article{background:white;padding:clamp(20px,5vw,42px);border-radius:24px;box-shadow:0 9px 40px #17352d0a}i{height:6px;background:#e3ebe8;flex:1;border-radius:5px}.on,button{background:#096656}section{margin-bottom:25px}strong{color:#096656;font-size:14px}h1{font-size:clamp(22px,4vw,29px);line-height:1.45;margin:10px 0}p,small,aside{color:#536962}p{margin:8px 0 20px}textarea{display:block;width:100%;font:inherit;padding:15px;border:1px solid #b9cdc7;border-radius:12px;resize:vertical;height:155px;outline-color:#096656}small,aside{font-size:14px;font-weight:400}article small{display:block;text-align:right}footer{margin-top:22px}button{border:none;border-radius:12px;color:white;font:inherit;font-weight:600;padding:12px;flex:1;cursor:pointer}.back{background:#edf4f1;color:#205447}button:disabled{opacity:.65}aside{text-align:center;margin:22px 10px}div[role]{color:#a32b21}@media(max-width:500px){main{margin:24px auto}}
+</style>
+<main><header><span>✳　客服工作调研</span><small>共 3 题 · 约 3 分钟</small></header>
+<article id="panel"><section><i></i><i></i><i></i></section>
+<strong id="progress"></strong><h1 aria-live="polite"><label for="answer" id="question"></label></h1>
+<p id="hint"></p><textarea id="answer" maxlength="1200"></textarea>
+<small id="count"></small><div role="alert" id="msg"></div>
+<footer><button class="back" hidden id="back">上一题</button><button id="next">下一题</button></footer>
+<button id="copy" hidden class="back">复制三题回答</button>
+</article><aside>不记名 · 仅用于个人产品研究<br>请勿填写真实姓名、联系方式、客户资料或内部信息。</aside></main>
+<script>
+const qs=[
+ ['平时处理客户工单时，你觉得哪个环节最麻烦或者最耗时间？能举一个实际例子吗？','回想最近的一单，简单说说当时发生了什么、哪一步花了时间。如果没有特别费劲的环节，也可以直接说明。','当时遇到的是……'],
+ ['假如最近有 10 个工单，大概有几个因为客户描述不清楚，需要进一步联系客户？通常需要沟通几次才能明确问题？','记不清具体数字时，凭印象估算就好。没有这类工单，填 0 即可。','约 __ 个工单，每单通常要沟通 __ 次'],
+ ['遇到自己不熟悉的问题时，你通常通过什么方式解决？在这个过程中，最困难的地方是什么？能举个例子吗？','选一次印象较深的经历，按顺序说说你做了什么、哪里最难、最后怎么处理的。','我当时先……']
+]
+
+const $=id=>document.getElementById(id), box=$('answer'), a=['','','']
+let i=0,id=''
+function render(){
+ $('progress').textContent='第 '+(i+1)+' 题 / 3'
+ document.querySelectorAll('i').forEach((el,j)=>el.className=j<=i?'on':'')
+ $('question').textContent=qs[i][0]
+ $('hint').textContent=qs[i][1]
+ box.placeholder=qs[i][2]
+ box.value=a[i]
+ $('back').hidden=i===0
+ $('next').textContent=i===2?'提交问卷':'下一题'
+ box.oninput()
+}
+box.oninput=()=>{
+ a[i]=box.value
+ $('count').textContent=a[i].length+' / 1200'
+ $('msg').textContent=''
+}
+$('back').onclick=()=>{i--;render()}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(a.map((v,j)=>qs[j][0]+'\n'+v).join('\n\n'));$('msg').textContent='已复制，可发给邀请你填写问卷的人。'}
+ catch{$('msg').textContent='复制失败，请返回各题手动复制。'}
+}
+$('next').onclick=async()=>{
+ if(!a[i].trim())return $('msg').textContent='请先填写本题。'
+ if(i<2){i++;render();return}
+ $('next').disabled=$('back').disabled=box.disabled=true
+ $('next').textContent='提交中…'
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000)
+ try{
+ if(!id)id=Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('')
+ const r=await fetch('https://ticket-notes-q7m42.lunarkid65536.chatgpt.site/api/submit',{method:'POST',credentials:'omit',signal:controller.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({id,a})})
+ if(!r.ok||!(await r.json()).ok)throw Error()
+ $('panel').innerHTML='<h1>已收到，谢谢你！</h1><p>你的经验会帮助我们了解一线客服的工作。可以关闭本页了。</p>'
+ }catch{
+ $('msg').textContent='尚未确认提交成功。请重试，或复制回答发给邀请人。'
+ $('copy').hidden=false
+ $('next').disabled=$('back').disabled=box.disabled=false
+ $('next').textContent='重试提交'
+ }finally{clearTimeout(timer)}
+}
+render()
+</script></html>
